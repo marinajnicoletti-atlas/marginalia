@@ -797,7 +797,12 @@ const D={en:{},es:{}};[
 ["Deixe vazio para voltar ao padrão ({u}).", "Leave empty to go back to the default ({u}).", "Déjalo vacío para volver al predeterminado ({u})."],
 ["Use um endereço que comece com https://", "Use an address that starts with https://", "Usa una dirección que empiece por https://"],
 ["Vocabulário em contexto: ", "Vocabulary in context: ", "Vocabulario en contexto: "],
-["Você abriu o Marginália como arquivo do computador (file://). Nesse modo o navegador bloqueia login e quiz. Use o site publicado.", "You opened Marginália as a file on your computer (file://). In this mode the browser blocks login and quiz. Use the published site.", "Abriste Marginália como archivo del ordenador (file://). En este modo el navegador bloquea el inicio de sesión y el cuestionario. Usa el sitio publicado."]
+["Você abriu o Marginália como arquivo do computador (file://). Nesse modo o navegador bloqueia login e quiz. Use o site publicado.", "You opened Marginália as a file on your computer (file://). In this mode the browser blocks login and quiz. Use the published site.", "Abriste Marginália como archivo del ordenador (file://). En este modo el navegador bloquea el inicio de sesión y el cuestionario. Usa el sitio publicado."],
+["Buscar", "Search", "Buscar"],
+["Nas anotações", "In the notes", "En las notas"],
+["+{n} trechos neste arquivo", "+{n} more passages in this file", "+{n} fragmentos más en este archivo"],
+["Nenhuma anotação encontrada para esta palavra.", "No notes found for this word.", "No se encontraron notas para esta palabra."],
+["As anotações vêm da busca de notas do Personalpedia (amostra).", "Notes come from Personalpedia's notes search (sample).", "Las notas vienen de la búsqueda de notas de Personalpedia (muestra)."]
 ].forEach(([p,e,x])=>{D.en[p]=e;D.es[p]=x});
 const tt=(s,v)=>((D[lang]||{})[s]||s).replace(/\{(\w+)\}/g,(m,k)=>v&&k in v?v[k]:m);
 function tr(root){if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&n.parentElement.closest('blockquote,.note,.cm,script,style')?2:1});let n;
@@ -1840,7 +1845,7 @@ function apHist(){const A=apS(),H=A.hist||[],due=Object.values(A.fc).filter(x=>x
 
 /* ---------- Personalpedia: login, frases de exemplo e quiz (frente de idiomas) ---------- */
 const PPLIVE=['c1','c7'],PPDEF='https://beta.engbert.me';
-const PP={u:undefined,net:0,chk:0,busy:0,err:'',lu:'',ck:0,diag:null,seed:'a',sphrase:'',sw:'',sres:null,sbusy:0,serr:'',qtopic:'',qcount:8,qs:null,qp:0,qans:[],qbusy:0,qerr:'',qrec:0};
+const PP={u:undefined,net:0,chk:0,busy:0,err:'',lu:'',ck:0,diag:null,seed:'a',sphrase:'',sw:'',sres:null,nres:null,nerr:'',sbusy:0,serr:'',qtopic:'',qcount:8,qs:null,qp:0,qans:[],qbusy:0,qerr:'',qrec:0};
 const ppBase=()=>{try{return(localStorage.mg_ppbase||PPDEF).replace(/\/+$/,'')}catch(e){return PPDEF}};
 const PPE={'username or password not provided':'Preencha usuário e senha.','username or password incorrect':'Usuário ou senha incorretos.','username already taken':'Esse nome de usuário já existe.','additional signups disabled at this time':'Novos cadastros estão fechados no momento.',"username doesn't meet requirements":'Usuário fora das regras: 3 a 20 caracteres, começando por letra, só a–z, 0–9, - e _.',"password doesn't meet requirements":'A senha precisa ter de 8 a 25 caracteres.'};
 async function ppFetch(path,o){o=o||{};try{const r=await fetch(ppBase()+path,Object.assign({credentials:'include'},o)),t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}return{ok:r.ok,status:r.status,j}}catch(e){return{net:1}}}
@@ -1876,8 +1881,15 @@ async function ppDiag(){PP.diag={busy:1};ppDraw();const o={origin:location.origi
 function ppHand(){const d=PP.diag;if(!d||d.busy)return;copy('Oi! Estou integrando o login do Personalpedia em um app HTML estático (Marginália) e o navegador bloqueia as chamadas.\n\nOrigem da página: '+d.origin+' ('+d.proto+')\nAPI testada: '+d.base+'\n- GET /api/tools/vocab/sentences (sem cookies): '+d.sent+'\n- GET /api/user/ (sem cookies): '+d.user0+'\n- GET /api/user/ (com credentials: include): '+d.user1+'\nDiagnóstico: '+d.verdict+'\n\nO que precisamos no servidor (ou num proxy):\n1. Access-Control-Allow-Origin com a origem exata do app (não "*") e Access-Control-Allow-Credentials: true em /api/user/* e /api/tools/vocab/quiz.\n2. Cookie de sessão com SameSite=None; Secure, para o navegador aceitá-lo em contexto cross-site.\n3. Alternativa: servir /api no mesmo domínio do app (proxy reverso para '+d.base+').\nO login/signup usam form-encoded, então não precisam de preflight. Qual origem posso usar? Obrigada!')}
 function ppWords(){const c=apS().cfg,bs=c.book&&S.books[c.book]?[S.books[c.book]]:Object.values(S.books),m=new Map();bs.forEach(b=>b.hl.slice(0,60).forEach(h=>{(h.text.match(/\p{L}{6,}/gu)||[]).forEach(w=>m.set(w.toLowerCase(),1))}));return[...m.keys()].sort((x,y)=>hash(x+PP.seed)-hash(y+PP.seed)).slice(0,18)}
 function ppHl(s){const t=s.text||'',r=(s.bold||[]).slice().sort((a,b)=>a[0]-b[0]);let o='',p=0;r.forEach(([a,b])=>{if(a<p||b>t.length||a>=b)return;o+=esc(t.slice(p,a))+'<b class="ppb">'+esc(t.slice(a,b))+'</b>';p=b});return o+esc(t.slice(p))}
-async function ppSearch(w){w=(w||'').trim();if(!w)return toast('Digite uma palavra.');PP.sphrase=w;PP.sw=w;PP.sres=null;PP.serr='';PP.sbusy=1;ppDraw();
- const r=await ppFetch('/api/tools/vocab/sentences?phrase='+encodeURIComponent(w),{credentials:'omit'});PP.sbusy=0;
+function ppNl(l){const t=String(l.text||''),r=(l.boldRanges||[]).filter(x=>Array.isArray(x)&&x[0]<x[1]).slice().sort((a,b)=>a[0]-b[0]);let o='',p=0;
+ r.forEach(([a,b])=>{a=Math.max(a,p);b=Math.min(b,t.length);if(a>=b)return;o+=esc(t.slice(p,a))+'<b class="ppb">'+esc(t.slice(a,b))+'</b>';p=b});o+=esc(t.slice(p));
+ return o.replace(/&lt;(\/?)ins&gt;/g,(m,c)=>'<'+c+'u>').replace(/^\s*(\*|&gt;)\s*/,'')}
+function ppNotes(){if(PP.nerr)return'<div class="ppsec"><h4>'+tt('Nas anotações')+'</h4><div class="ppwarn">'+esc(PP.nerr)+'</div></div>';const R=PP.nres;if(!R)return'';
+ return'<div class="ppsec"><h4>'+tt('Nas anotações')+'</h4>'+(R.length?R.slice().sort((a,b)=>(b.score||0)-(a.score||0)).map(n=>{const ps=String(n.path||'').split('/'),f=ps.pop().replace(/\.md$/i,''),d=ps.join(' / '),ls=n.lines||[];
+  return'<div class="ppq"><h4>'+esc(f)+'</h4>'+(d?'<p class="sm">'+esc(d)+'</p>':'')+'<ul class="pps">'+ls.slice(0,4).map(l=>'<li>'+ppNl(l)+'</li>').join('')+'</ul>'+(ls.length>4?'<p class="sm">'+tt('+{n} trechos neste arquivo',{n:ls.length-4})+'</p>':'')+'</div>'}).join(''):'<p class="sm">'+tt('Nenhuma anotação encontrada para esta palavra.')+'</p>')+'<p class="sm">'+tt('As anotações vêm da busca de notas do Personalpedia (amostra).')+'</p></div>'}
+async function ppSearch(w){w=(w||'').trim();if(!w)return toast('Digite uma palavra.');PP.sphrase=w;PP.sw=w;PP.sres=null;PP.nres=null;PP.nerr='';PP.serr='';PP.sbusy=1;ppDraw();
+ const[r,nr]=await Promise.all([ppFetch('/api/tools/vocab/sentences?phrase='+encodeURIComponent(w),{credentials:'omit'}),ppFetch('/api/notes/search?q='+encodeURIComponent(w)+'&sample=true',{credentials:'omit'})]);PP.sbusy=0;
+ if(!nr.net){if(nr.ok&&Array.isArray(nr.j))PP.nres=nr.j;else PP.nerr=(nr.j&&nr.j.error)||tt('Erro {n}',{n:nr.status})}
  if(r.net)PP.serr='Não consegui alcançar o Personalpedia. O servidor pode estar fora do ar; confira também a internet e o endereço da API (em “Testar conexão”).';
  else if(r.ok&&r.j&&Array.isArray(r.j.sentences))PP.sres=r.j.sentences;
  else PP.serr=r.status===404?'O servidor ainda não tem um corpus de frases para pesquisar.':(r.j&&r.j.error)||tt('Erro {n}',{n:r.status});
@@ -1897,10 +1909,11 @@ function ppWork(id){return id==='c1'?ppVocab():id==='c7'?ppQuizV():''}
 function ppVocab(){const A=apS(),c=A.cfg,V=A.vocab||[],bs=Object.values(S.books).sort((a,b)=>a.title.localeCompare(b.title)),ws=ppWords();
  let h='<div class="ppsec"><label for="ppbk">Livro (opcional)</label><select id="ppbk" data-apc="book"><option value="">Todos os livros</option>'+bs.map(b=>'<option value="'+esc(b.id)+'"'+(c.book===b.id?' selected':'')+'>'+esc(b.title)+'</option>').join('')+'</select>'
  +'<label>Palavras dos seus grifos</label>'+(ws.length?'<div class="ppchips">'+ws.map(w=>'<button type="button" class="ppchip" data-pp="srch" data-w="'+esc(w)+'">'+esc(w)+'</button>').join('')+'</div><button type="button" class="lk" data-pp="chs">'+I('shuffle')+'<span>Sortear outras</span></button>':'<p class="sm">Importe seus grifos para ver palavras sugeridas, ou digite uma abaixo.</p>')
- +'<label for="ppw">Ou digite uma palavra</label><div class="apin"><input type="text" id="ppw" autocomplete="off" placeholder="ex.: aprendizagem" value="'+esc(PP.sphrase)+'"><button type="button" class="btn" data-pp="srch">Buscar frases</button></div></div>';
+ +'<label for="ppw">Ou digite uma palavra</label><div class="apin"><input type="text" id="ppw" autocomplete="off" placeholder="ex.: aprendizagem" value="'+esc(PP.sphrase)+'"><button type="button" class="btn" data-pp="srch">Buscar</button></div></div>';
  if(PP.sbusy)h+='<p class="sm">Buscando frases…</p>';
  if(PP.serr)h+='<div class="ppwarn">'+esc(PP.serr)+'</div>';
  if(PP.sres){const sv=V.some(x=>x.w===PP.sw.toLowerCase());h+='<div class="ppsec"><h4>'+tt('Frases com “{w}”',{w:esc(PP.sw)})+'</h4>'+(PP.sres.length?'<ul class="pps">'+PP.sres.map(s=>'<li>'+ppHl(s)+'</li>').join('')+'</ul>':'<p class="sm">Nenhuma frase encontrada para esta palavra.</p>')+(PP.sres.length&&!sv?'<button type="button" class="btn2" data-pp="sv">Salvar palavra</button>':sv?'<span class="sm">Palavra já salva.</span>':'')+'<p class="sm">As frases vêm do corpus de textos do Personalpedia.</p></div>'}
+ h+=ppNotes();
  h+='<div class="ppsec"><h4>Minhas palavras</h4>'+(V.length?'<div class="ppchips">'+V.map(v=>'<span class="ppchip" title="'+esc(v.ex||'')+'"><span data-pp="srch" data-w="'+esc(v.w)+'">'+esc(v.w)+'</span><span class="x" role="button" aria-label="Remover" data-pp="svd" data-w="'+esc(v.w)+'">×</span></span>').join('')+'</div>':'<p class="sm">Salve palavras que quiser treinar. Elas alimentam o quiz de vocabulário.</p>')+'</div>';return h}
 function ppQuizV(){const A=apS(),V=A.vocab||[];
  if(PP.u===undefined)return'';
