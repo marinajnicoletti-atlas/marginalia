@@ -11,5 +11,7 @@ Sua estante de grifos do Kindle. Importe o `My Clippings.txt`, veja seus livros 
 
 App em fase de teste.
 
-## Exportar a leitura
-Em Configurações → Clube e backup → **Exportar leitura (arquivo)** baixa `livros-marginalia.json`: cada livro com autor, gênero, nota, período de leitura (primeiro e último grifo), número de grifos e destaques favoritos. Serve para guardar uma cópia ou levar para outro app.
+## APIs
+Em Configurações → **APIs**:
+- **Exportar leitura (arquivo JSON)** baixa `livros-marginalia.json` com cada livro, autor, gênero, nota, período de leitura (primeiro e último grifo), número de grifos e destaques favoritos.
+- **Superapp** fica trancado. Só funciona para a dona do site e manda a leitura para um app que roda no próprio computador dela. Para os outros usuários, clicar não faz nada.
