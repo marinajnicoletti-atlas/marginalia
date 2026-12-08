@@ -1139,6 +1139,17 @@ function copy(t){const fb=()=>{const a=document.createElement('textarea');a.valu
  try{navigator.clipboard.writeText(t).then(()=>toast('Copiado'),fb)}catch(e){fb()}}
 const val=()=>[...document.querySelectorAll('#modal textarea,#modal input,#modal select')].map(x=>x.value.trim());
 function pauta(b){const p=b.hl.filter(h=>h.p),q=b.q||[];return `${b.title}${b.author?' — '+b.author:''}\n\n`+(p.length?tt('Trechos para discutir:')+'\n'+p.map(h=>`“${h.text}”${h.pg?' (p. '+h.pg+')':''}`).join('\n\n')+'\n\n':'')+(q.length?tt('Perguntas:')+'\n'+q.map((x,i)=>`${i+1}. ${x}`).join('\n'):'')}
+// Leitura em formato simples, para guardar em arquivo ou mandar para o Marina's Life (app local da dona).
+function leitura(){const iso=t=>t?new Date(t).toISOString().slice(0,10):'';
+ const livros=Object.values(S.books).map(b=>{const hs=(b.hl||[]).filter(h=>!h.by),ds=hs.map(h=>h.d).filter(Boolean).sort((x,y)=>x-y);
+  return{id:b.id,titulo:b.title,autor:b.author,genero:b.g||'',tags:b.tags||[],nota:b.r||0,inicio:iso(ds[0]),fim:iso(ds[ds.length-1]),
+   grifos:hs.length,destaques:hs.filter(h=>h.f||h.p).map(h=>({texto:h.text,data:iso(h.d),nota:h.k==='n'}))}});
+ return{app:'marginalia',versao:1,gerado:new Date().toISOString(),livros}}
+function baixarLeitura(){const o=leitura(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}));
+ a.download='livros-marginalia.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return o}
+async function enviarML(){const o=leitura();try{const r=await fetch('http://127.0.0.1:8765/livros',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});
+  const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.erro||r.status);toast(j.livros+' livros enviados para o Marina’s Life',3500)}
+ catch(e){baixarLeitura();toast('Não achei o Marina’s Life aberto (ou o navegador bloqueou o acesso ao PC). Baixei o arquivo livros-marginalia.json: coloque em Documentos › Marina’s Life › dados.',8000)}}
 function exportCode(b){const hs=b.hl.filter(h=>!h.by),fv=hs.filter(h=>h.f),sel=hs.some(h=>h.p)?hs.filter(h=>h.p):fv.length?fv:hs;
  return btoa(unescape(encodeURIComponent(JSON.stringify({by:S.me,t:b.title,a:b.author,q:b.q||[],h:sel.map(h=>({x:h.text,pg:h.pg,s:h.s,d:h.d,n:h.note||'',c:(h.c||[]).filter(c=>c.by===S.me)}))}))))}
 function importCode(code){try{const o=JSON.parse(decodeURIComponent(escape(atob(code.replace(/\s/g,'')))));const id='b'+hash(o.t.toLowerCase());
@@ -1164,6 +1175,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
  else if(a==='nm')modal('<h3>Seu nome no clube</h3><input value="'+esc(S.me)+'">',([n])=>{if(n){S.me=n;save();render()}});
  else if(a==='ic')modal('<h3>Código do clube</h3><textarea rows="6" placeholder="Cole aqui o código que um membro enviou"></textarea>',([c])=>c&&importCode(c));
  else if(a==='bk')copy(JSON.stringify(S));
+ else if(a==='lx'){baixarLeitura();toast('Arquivo livros-marginalia.json baixado')}
+ else if(a==='ml')enviarML();
  else if(a==='rs')modal('<h3>Restaurar backup</h3><textarea rows="6" placeholder="Cole o backup completo"></textarea>',([c])=>{try{const o=JSON.parse(c);if(!o.books)throw 0;S=o;save();render();toast('Backup restaurado')}catch(e){toast('Backup inválido')}});
  else if(a==='en'){cvOpen()}
  else if(a==='op'){e.preventDefault();mclose();openBook(i)}
@@ -1572,7 +1585,7 @@ function settings(n,eid){const bm=sty==='book',d=$('#drw'),fl=bm&&d.classList.co
  back=`<button class="lk bkb" data-a="st">${I('left')}<span>Configurações</span></button>`,
  pg=h=>drawer(h,fl);
  if(n==2)return pg(back+ti('img','Importar capas e gêneros')+'<p class="sm">Conecte o Kindle ao computador e arraste a pasta dele (a raiz, com documents e system) para cá, cole com Ctrl+V ou escolha a pasta.</p><p class="sm">Também funciona soltar imagens de capa (jpg/png) com o título do livro no nome do arquivo.</p><div id="kz" class="kz">'+I('folder')+'<button class="btn" data-a="kd">Escolher pasta</button><span class="sm">Arraste a pasta do Kindle aqui</span></div>'+row('en','Buscar online os que faltam','refresh'));
- if(n==3)return pg(back+ti('users','Clube do livro')+row('nm','Seu nome no clube','user')+row('ic','Importar código do clube','key')+row('bk','Copiar backup','copy')+row('rs','Restaurar backup','undo'));
+ if(n==3)return pg(back+ti('users','Clube do livro')+row('nm','Seu nome no clube','user')+row('ic','Importar código do clube','key')+row('bk','Copiar backup','copy')+row('rs','Restaurar backup','undo')+row('lx','Exportar leitura (arquivo)','copy')+((()=>{try{return localStorage.mg_owner==='1'}catch(e){return false}})()?row('ml','Enviar para Marina’s Life','refresh'):''));
  if(n==4)return pg(back+ti('palette','Aparência')+lbl('palette','Ambiente')+skins()
   +lbl('bookopen','Estilo das configurações')+O('sy',sty,[['book','Livro (folhear)','bookopen'],['panel','Painel','panel']])
   +(curSk()?'<p class="sm">Paleta personalizada: o tema claro/escuro não se aplica.</p>':lbl('sun','Tema')+O('th',theme,[['auto','Automático','auto'],['light','Claro','sun'],['dark','Escuro','moon']]))
