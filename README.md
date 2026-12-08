@@ -10,3 +10,6 @@ Sua estante de grifos do Kindle. Importe o `My Clippings.txt`, veja seus livros 
 3. Opcional: importe as capas pela pasta do Kindle, em Configurações → Importar capas e gêneros.
 
 App em fase de teste.
+
+## Exportar a leitura
+Em Configurações → Clube e backup → **Exportar leitura (arquivo)** baixa `livros-marginalia.json`: cada livro com autor, gênero, nota, período de leitura (primeiro e último grifo), número de grifos e destaques favoritos. Serve para guardar uma cópia ou levar para outro app.
